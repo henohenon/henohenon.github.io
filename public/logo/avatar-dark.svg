@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-100 -100 200 200" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round">
+  <title>へのへのん</title>
+  <rect x="-100" y="-100" width="200" height="200" fill="#000" stroke="none"/>
+  <g id="top">
+    <path d="M-20.06 -23.82A24 24 0 0 1 0 -61A61 61 0 0 1 60.67 -6.38"/>
+  </g>
+  <g id="right">
+    <path d="M52.83 30.5A24 24 0 0 1 11.26 6.5A24 24 0 0 1 52.83 30.5A61 61 0 0 1 -24.81 55.73"/>
+  </g>
+  <g id="left">
+    <path d="M-35.85 -49.35A61 61 0 0 0 -52.83 30.5A24 24 0 0 0 -30.62 42.46A24 24 0 1 1 -8.09 17.08"/>
+  </g>
+</svg>

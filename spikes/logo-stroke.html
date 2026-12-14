@@ -1,0 +1,327 @@
+<!doctype html>
+<!-- ロゴの筆順を入れるための道具。薄く出ているロゴの上を、書く順・書く向きになぞる。
+     なぞった線は、ロゴのもとの弧にぴったり寄せて、筆順どおりのパスに直す。
+     ファイルをそのままブラウザで開けば動く。右の欄に出た SVG が成果物 -->
+<html lang="ja">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width" />
+    <title>ロゴの筆順 | へのへのん</title>
+    <style>
+        html { background: Canvas; color: CanvasText; font-family: system-ui, sans-serif; line-height: 1.6; }
+        body { display: grid; grid-template-columns: minmax(0, 1fr) 24rem; gap: 1rem; box-sizing: border-box; height: 100dvh; margin: 0; padding: 1rem; }
+        #stage { width: 100%; height: 100%; min-height: 0; background: #fff; border: 1px solid #ccc; touch-action: none; cursor: crosshair; }
+        aside { display: flex; flex-direction: column; gap: 0.75rem; min-height: 0; }
+        p { margin: 0; font-size: 0.9rem; }
+        .tools { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+        button { font: inherit; padding: 0.25rem 0.75rem; }
+        #message { min-height: 1.6em; color: #b00020; }
+        ol { margin: 0; padding-left: 1.5rem; overflow: auto; font-size: 0.85rem; }
+        li button { padding: 0 0.4rem; margin-left: 0.5rem; }
+        li code { word-break: break-all; }
+        textarea { flex: 1; min-height: 10rem; font: 0.8rem/1.5 ui-monospace, monospace; white-space: pre; }
+    </style>
+</head>
+<body>
+    <svg id="stage" viewBox="-72 -72 144 144" fill="none" stroke-linecap="round" stroke-linejoin="round">
+        <!-- 見る向きだけを回す。中の座標はロゴのまま -->
+        <g id="view">
+            <g id="guide" stroke="#d8d8d8" stroke-width="6"></g>
+            <g id="strokes" stroke-width="6"></g>
+            <g id="marks"></g>
+            <polyline id="ink" stroke="#0008" stroke-width="1.5" />
+        </g>
+    </svg>
+    <aside>
+        <p>薄いロゴの上を、書く順・書く向きに一画ずつなぞる。↺ ↻ で見る向きを 3 分の 1 ずつ回せる（書き出すパスは変わらない）。離すと、なぞった線がロゴの線にぴったり寄る。行って戻るなぞり返しもそのまま拾う。画の始めと終わりは、線の端や分かれ目の近くならそこに寄り、離れていれば線の途中になる。</p>
+        <div class="tools">
+            <button id="left" title="見る向きを左へ 3 分の 1 回す">↺</button>
+            <button id="right" title="見る向きを右へ 3 分の 1 回す">↻</button>
+            <button id="undo">一画もどす</button>
+            <button id="clear">ぜんぶ消す</button>
+            <button id="play">書いてみせる</button>
+            <button id="copy">SVG を写す</button>
+        </div>
+        <p id="message"></p>
+        <ol id="list"></ol>
+        <textarea id="output" readonly spellcheck="false"></textarea>
+    </aside>
+    <script>
+        // ---- ロゴの形 ----
+        // どの線も円の弧。弧は 中心・半径・始めの角度 a0・回る角度 d（正なら画面で時計回り）で持つ
+        const TAU = Math.PI * 2;
+        const R = 61, r = 24, S = R - r;
+        const TOP = [0, -S], LEFT = [-S * Math.cos(Math.PI / 6), S / 2], RIGHT = [S * Math.cos(Math.PI / 6), S / 2];
+
+        // もとの SVG の座標から弧を作る。sweep は SVG の sweep-flag と同じ
+        function arc([cx, cy], radius, p0, p1, sweep) {
+            const a0 = Math.atan2(p0[1] - cy, p0[0] - cx);
+            let d = Math.atan2(p1[1] - cy, p1[0] - cx) - a0;
+            if (sweep) while (d <= 0) d += TAU;
+            else while (d >= 0) d -= TAU;
+            return { cx, cy, r: radius, a0, d };
+        }
+        const J_RIGHT = [52.83, 30.5];
+        const BASE = [
+            { glyph: "top", arc: arc([0, 0], R, [60.67, -6.38], [0, -61], 0) },
+            { glyph: "top", arc: arc(TOP, r, [0, -61], [-20.06, -23.82], 0) },
+            { glyph: "left", arc: arc([0, 0], R, [-35.85, -49.35], [-52.83, 30.5], 0) },
+            { glyph: "left", arc: arc(LEFT, r, [-8.09, 17.08], [-52.83, 30.5], 0) },
+            { glyph: "left", arc: arc(LEFT, r, [-52.83, 30.5], [-30.62, 42.46], 0) },
+            { glyph: "right", arc: arc([0, 0], R, [-24.81, 55.73], J_RIGHT, 0) },
+            // 丸。分かれ目から一周する
+            { glyph: "right", arc: { cx: RIGHT[0], cy: RIGHT[1], r, a0: Math.atan2(J_RIGHT[1] - RIGHT[1], J_RIGHT[0] - RIGHT[0]), d: TAU } },
+        ];
+        // 書き出すとき、もとの座標に近ければその数字をそのまま使う
+        const ORIGINAL = [[60.67, -6.38], [0, -61], [-20.06, -23.82], [-35.85, -49.35], [-52.83, 30.5], [-8.09, 17.08], [-30.62, 42.46], [-24.81, 55.73], [52.83, 30.5]];
+        const GLYPH_NAME = { top: "へ", left: "ん", right: "の" };
+
+        const at = (a, u) => [a.cx + a.r * Math.cos(a.a0 + a.d * u), a.cy + a.r * Math.sin(a.a0 + a.d * u)];
+        const lengthOf = (a) => a.r * Math.abs(a.d);
+        const dist = (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1]);
+        const reversed = (a) => ({ ...a, a0: a.a0 + a.d, d: -a.d });
+
+        // ---- 線のつながり（端と分かれ目を点、弧を辺とする） ----
+        function makeGraph() {
+            const graph = { nodes: [], edges: [] };
+            for (const { glyph, arc } of BASE) addEdge(graph, glyph, arc);
+            return graph;
+        }
+        function nodeAt(graph, p) {
+            let i = graph.nodes.findIndex((n) => dist(n, p) < 0.05);
+            if (i < 0) i = graph.nodes.push(p) - 1;
+            return i;
+        }
+        function addEdge(graph, glyph, a) {
+            graph.edges.push({ glyph, arc: a, n0: nodeAt(graph, at(a, 0)), n1: nodeAt(graph, at(a, 1)) });
+        }
+        // 線の上で p にいちばん近いところ
+        function nearest(graph, p) {
+            let best = { d: Infinity };
+            graph.edges.forEach((edge, ei) => {
+                const steps = Math.ceil(lengthOf(edge.arc) / 0.4);
+                for (let i = 0; i <= steps; i++) {
+                    const d = dist(at(edge.arc, i / steps), p);
+                    if (d < best.d) best = { d, ei, u: i / steps };
+                }
+            });
+            return best;
+        }
+        // p を線の上の点にする。端や分かれ目に近ければそこ、遠ければ線を割って新しい点を作る
+        const NODE_SNAP = 7;
+        function anchor(graph, p) {
+            let ni = -1, nd = NODE_SNAP;
+            graph.nodes.forEach((n, i) => { if (dist(n, p) < nd) { nd = dist(n, p); ni = i; } });
+            if (ni >= 0) return ni;
+            const { ei, u } = nearest(graph, p);
+            const [edge] = graph.edges.splice(ei, 1);
+            const a = edge.arc;
+            addEdge(graph, edge.glyph, { ...a, d: a.d * u });
+            addEdge(graph, edge.glyph, { ...a, a0: a.a0 + a.d * u, d: a.d * (1 - u) });
+            return nodeAt(graph, at(a, u));
+        }
+
+        // ---- なぞった線を、線のつながりの上の道すじに直す ----
+        const STEP = 1.5;
+        function resample(points) {
+            const out = [points[0]];
+            let carry = 0;
+            for (let i = 1; i < points.length; i++) {
+                const a = points[i - 1], b = points[i], d = dist(a, b);
+                for (let t = STEP - carry; t <= d; t += STEP) out.push([a[0] + ((b[0] - a[0]) * t) / d, a[1] + ((b[1] - a[1]) * t) / d]);
+                carry = (carry + d) % STEP;
+            }
+            out.push(points[points.length - 1]);
+            return out;
+        }
+        const sampleArcs = (arcs) => arcs.flatMap((a) => {
+            const steps = Math.max(1, Math.ceil(lengthOf(a) / STEP));
+            return Array.from({ length: steps + 1 }, (_, i) => at(a, i / steps));
+        });
+        // 二つの点の並びが、順番ごとどれだけ離れているか（小さいほど似ている）
+        function distance(P, Q) {
+            let prev = new Float64Array(Q.length).fill(Infinity), row = new Float64Array(Q.length);
+            for (let i = 0; i < P.length; i++) {
+                for (let j = 0; j < Q.length; j++) {
+                    const before = i === 0 && j === 0 ? 0 : Math.min(i ? prev[j] : Infinity, j ? row[j - 1] : Infinity, i && j ? prev[j - 1] : Infinity);
+                    row[j] = before + dist(P[i], Q[j]);
+                }
+                [prev, row] = [row, prev];
+            }
+            return prev[Q.length - 1] / (P.length + Q.length);
+        }
+        // なぞった点の並びから、いちばん似ている道すじ（向きのついた弧の並び）を返す。つながらなければ null
+        function match(points) {
+            const total = points.slice(1).reduce((sum, p, i) => sum + dist(points[i], p), 0);
+            if (total < 4) return null;
+            const graph = makeGraph();
+            const start = anchor(graph, points[0]);
+            const end = anchor(graph, points[points.length - 1]);
+            const drawn = resample(points);
+            let best = null;
+            const walk = (node, arcs, length) => {
+                if (arcs.length && node === end) {
+                    const cost = distance(drawn, sampleArcs(arcs));
+                    if (!best || cost < best.cost) best = { cost, arcs: [...arcs], glyph: graph.edges.find((e) => e.n0 === start || e.n1 === start).glyph };
+                }
+                if (arcs.length >= 6) return;
+                for (const edge of graph.edges) {
+                    const next = length + lengthOf(edge.arc);
+                    if (next > total * 2 + 20) continue;
+                    if (edge.n0 === node) { arcs.push(edge.arc); walk(edge.n1, arcs, next); arcs.pop(); }
+                    if (edge.n1 === node) { arcs.push(reversed(edge.arc)); walk(edge.n0, arcs, next); arcs.pop(); }
+                }
+            };
+            walk(start, [], 0);
+            return best && { glyph: best.glyph, arcs: merge(best.arcs) };
+        }
+        // 同じ円を同じ向きに続けて回る弧は、一つにまとめる（一周を越えない範囲で）
+        function merge(arcs) {
+            const out = [];
+            for (const a of arcs) {
+                const last = out[out.length - 1];
+                const joined = last && last.cx === a.cx && last.cy === a.cy && last.r === a.r && Math.sign(last.d) === Math.sign(a.d)
+                    && dist(at(last, 1), at(a, 0)) < 1e-6 && Math.abs(last.d + a.d) <= TAU + 1e-9;
+                if (joined) last.d += a.d;
+                else out.push({ ...a });
+            }
+            return out;
+        }
+
+        // ---- 書き出し ----
+        const number = (x) => String(Math.round(x * 100) / 100 || 0);
+        function coordinates(p) {
+            const original = ORIGINAL.find((o) => dist(o, p) < 0.03);
+            return (original ?? p).map(number).join(" ");
+        }
+        function pathData(arcs) {
+            let d = "M" + coordinates(at(arcs[0], 0));
+            for (const a of arcs) {
+                // 一周は一つの弧では書けないので、半分ずつにする
+                const parts = Math.abs(a.d) > TAU - 0.01 ? [{ ...a, d: a.d / 2 }, { ...a, a0: a.a0 + a.d / 2, d: a.d / 2 }] : [a];
+                for (const part of parts) d += `A${part.r} ${part.r} 0 ${Math.abs(part.d) > Math.PI ? 1 : 0} ${part.d > 0 ? 1 : 0} ${coordinates(at(part, 1))}`;
+            }
+            return d;
+        }
+        function svgText(strokes) {
+            const glyphs = [...new Set(strokes.map((s) => s.glyph))];
+            const groups = glyphs.map((glyph) => `  <g id="${glyph}">\n${strokes.filter((s) => s.glyph === glyph).map((s) => `    <path d="${pathData(s.arcs)}"/>`).join("\n")}\n  </g>`);
+            return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-65 -65 130 130" fill="none" stroke="#000" stroke-width="6" stroke-linecap="round">\n  <title>へのへのん</title>\n${groups.join("\n")}\n</svg>\n`;
+        }
+
+        // ---- 画面 ----
+        if (typeof document !== "undefined") {
+            const NS = "http://www.w3.org/2000/svg";
+            const COLORS = ["#d1495b", "#00798c", "#edae49", "#66a182", "#7b4b94", "#2e4057", "#e07a5f", "#3d5a80"];
+            const $ = (id) => document.getElementById(id);
+            const stage = $("stage");
+            const make = (name, attributes, parent) => {
+                const element = document.createElementNS(NS, name);
+                for (const [key, value] of Object.entries(attributes)) element.setAttribute(key, value);
+                return parent.appendChild(element);
+            };
+            for (const { arc } of BASE) make("path", { d: pathData([arc]) }, $("guide"));
+
+            const KEY = "logo-stroke";
+            let strokes = JSON.parse(localStorage.getItem(KEY) ?? "[]");
+            let playing = false;
+            // 見る向き。3 分の 1 回転がいくつ分か
+            let turn = Number(localStorage.getItem(KEY + "-turn") ?? 0);
+            const rotate = (by) => {
+                turn = (turn + by + 3) % 3;
+                localStorage.setItem(KEY + "-turn", turn);
+                render();
+            };
+
+            function render() {
+                localStorage.setItem(KEY, JSON.stringify(strokes));
+                $("view").setAttribute("transform", `rotate(${turn * 120})`);
+                $("strokes").replaceChildren();
+                $("marks").replaceChildren();
+                $("list").replaceChildren();
+                strokes.forEach((stroke, i) => {
+                    const color = COLORS[i % COLORS.length];
+                    const d = pathData(stroke.arcs);
+                    make("path", { d, stroke: color }, $("strokes"));
+                    // 終わりに向きの印
+                    const last = stroke.arcs[stroke.arcs.length - 1];
+                    const [ex, ey] = at(last, 1), angle = last.a0 + last.d, sign = Math.sign(last.d);
+                    const tx = -Math.sin(angle) * sign, ty = Math.cos(angle) * sign;
+                    make("polyline", { points: `${ex - tx * 2.5 - ty * 1.8},${ey - ty * 2.5 + tx * 1.8} ${ex + tx * 0.5},${ey + ty * 0.5} ${ex - tx * 2.5 + ty * 1.8},${ey - ty * 2.5 - tx * 1.8}`, stroke: "#fff", "stroke-width": 1 }, $("marks"));
+                    // 始めから少し進んだところに番号
+                    const first = stroke.arcs[0];
+                    const [bx, by] = at(first, Math.min(1, 6 / lengthOf(first)));
+                    make("circle", { cx: bx, cy: by, r: 3.4, fill: "#fff", stroke: color, "stroke-width": 0.8 }, $("marks"));
+                    make("text", { x: bx, y: by + 1.5, "font-size": 4.2, "text-anchor": "middle", fill: "#000", "font-family": "system-ui, sans-serif", transform: `rotate(${-turn * 120} ${bx} ${by})` }, $("marks")).textContent = i + 1;
+
+                    const item = $("list").appendChild(document.createElement("li"));
+                    item.style.color = color;
+                    item.innerHTML = `<span style="color: CanvasText">${GLYPH_NAME[stroke.glyph]} <code></code></span>`;
+                    item.querySelector("code").textContent = d;
+                    const remove = item.appendChild(document.createElement("button"));
+                    remove.textContent = "消す";
+                    remove.onclick = () => { strokes.splice(i, 1); render(); };
+                });
+                $("output").value = strokes.length ? svgText(strokes) : "";
+            }
+
+            // なぞる
+            let points = null;
+            const toStage = (event) => {
+                const p = new DOMPoint(event.clientX, event.clientY).matrixTransform($("view").getScreenCTM().inverse());
+                return [p.x, p.y];
+            };
+            const showInk = () => $("ink").setAttribute("points", (points ?? []).map((p) => p.join(",")).join(" "));
+            stage.onpointerdown = (event) => {
+                if (playing) return;
+                stage.setPointerCapture(event.pointerId);
+                points = [toStage(event)];
+                $("message").textContent = "";
+            };
+            stage.onpointermove = (event) => {
+                if (!points) return;
+                for (const e of event.getCoalescedEvents?.() ?? [event]) points.push(toStage(e));
+                showInk();
+            };
+            stage.onpointerup = stage.onpointercancel = () => {
+                if (!points) return;
+                const stroke = match(points);
+                points = null;
+                showInk();
+                if (stroke) strokes.push(stroke);
+                else $("message").textContent = "ロゴの線に合わせられなかった。一つの字の中で、もう少し長くなぞってみて";
+                render();
+            };
+
+            $("left").onclick = () => rotate(-1);
+            $("right").onclick = () => rotate(1);
+            $("undo").onclick = () => { strokes.pop(); render(); };
+            $("clear").onclick = () => { strokes = []; render(); };
+            $("copy").onclick = async () => {
+                await navigator.clipboard.writeText($("output").value);
+                $("message").textContent = "写した";
+            };
+            // 入れた順に、黒い線で書いてみせる
+            $("play").onclick = async () => {
+                if (playing || !strokes.length) return;
+                playing = true;
+                $("marks").style.visibility = "hidden";
+                const paths = [...$("strokes").children];
+                for (const path of paths) { path.setAttribute("stroke", "#000"); path.style.visibility = "hidden"; }
+                for (const path of paths) {
+                    const length = path.getTotalLength();
+                    path.style.strokeDasharray = length;
+                    path.style.visibility = "";
+                    await path.animate([{ strokeDashoffset: length }, { strokeDashoffset: 0 }], { duration: 200 + length * 6, easing: "ease-in-out" }).finished;
+                    path.style.strokeDasharray = "";
+                }
+                await new Promise((resolve) => setTimeout(resolve, 900));
+                $("marks").style.visibility = "";
+                playing = false;
+                render();
+            };
+            render();
+        }
+    </script>
+</body>
+</html>
