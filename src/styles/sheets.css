@@ -1,0 +1,187 @@
+/* 白銀比の区画の置き方と見た目。ページの原稿（ag）から組み上げた HTML に当てる。
+   組み上げの中身は src/lib/page-syntax.ts。
+
+   紙（.sheet）の中に、区画（.piece）が並ぶ。置き場所は、紙に対する割合で受け取る */
+.sheet {
+  position: relative;
+}
+
+/* まず、紙が縦置きのときの置き場所（--v*）を使う */
+.piece {
+  position: absolute;
+  top: var(--vy);
+  left: var(--vx);
+  box-sizing: border-box;
+  width: var(--vw);
+  height: var(--vh);
+}
+
+/* 画面が横長（か正方形）のときは紙が横置きなので、横置き用の置き場所（--h*）に入れ替える。
+   境目は紙の置き方（[slug].astro）と同じ */
+@media (min-aspect-ratio: 1 / 1) {
+  .piece {
+    top: var(--hy);
+    left: var(--hx);
+    width: var(--hw);
+    height: var(--hh);
+  }
+}
+
+/* 文章。大きさは本文のまま、区画に合わせて縮めない。
+   入りきらないときは、区画の中でスクロールして読める */
+.piece.md > .scroll {
+  position: absolute;
+  inset: 0;
+  box-sizing: border-box;
+  padding: 1rem;
+  overflow: auto;
+}
+
+/* 段落や箇条書きのあいだも、1行あける。題名・期間・文章の全部が、本文の行の倍数の位置に乗る */
+.piece.md > .scroll > * {
+  margin-block: 1.4142rem;
+}
+
+.piece.md > .scroll > :first-child {
+  margin-top: 0;
+}
+
+.piece.md > .scroll > :last-child {
+  margin-bottom: 0;
+}
+
+.piece.md a {
+  color: inherit;
+}
+
+.piece.md img {
+  max-width: 100%;
+}
+
+/* 文章が入りきっていない区画への警告。書いている人にだけ見せる（付けるのはスクリプト） */
+.piece.md.over::before {
+  content: "入りきっていません";
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  z-index: 1;
+  padding: 0 0.5em;
+  color: #fff;
+  background: #d00;
+  font-size: 0.707rem;
+  line-height: 1.414;
+}
+
+.piece.md.over::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  box-shadow: inset 0 0 0 2px #d00;
+  pointer-events: none;
+}
+
+/* 画像。区画いっぱいに敷き、はみ出す分は切り落とす。中央が残る */
+.piece.img {
+  overflow: hidden;
+}
+
+.piece.img > img {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* cover! と書いた画像は、切らずに全体を区画の中に収める。余ったところは地の色 */
+.piece.img.cover > img {
+  object-fit: contain;
+}
+
+/* 画面の向きで出し分けるもの。横長用（when-h）と縦長用（when-v）の両方が入っていて、
+   画面が横長（か正方形）なら横長用、縦長なら縦長用だけを見せる。境目は紙の置き方（[slug].astro）と同じ。
+   h と v に分けて書いたページの紙と、向きによって入る区画が変わる題名に付く */
+@media (min-aspect-ratio: 1 / 1) {
+  .when-v {
+    display: none;
+  }
+}
+
+@media not all and (min-aspect-ratio: 1 / 1) {
+  .when-h {
+    display: none;
+  }
+}
+
+/* 題名と期間のかたまり。1枚目の紙の、左上の区画に入る。
+   見た目はトップの目次の行と同じ：題名は本文の4倍の、輪郭の線だけの文字。期間は本文のまま */
+.lead h1 {
+  /* 幅を文字の幅にする。ページを移るとき、一覧の題名と同じ大きさのままつながる */
+  width: fit-content;
+  /* 題名の箱の高さは、本文の3行分（1行は √2 字分）。題名が小さくなっても箱は同じ高さで、
+       期間はいつも4行目に来る。目次の行（index.astro）も同じ決まり */
+  min-height: 4.2426rem;
+  margin: 0;
+  /* 長い題名も折り返さず、1行で出す。区画に入りきらないときは、スクリプトが大きさを下げる（fit-title.ts） */
+  white-space: nowrap;
+  font-size: 4rem;
+  font-weight: 566;
+  line-height: 1;
+  /* 輪郭の線だけで描く。
+       日本語の字は部品が重なった形で作られていて、線だけを描くと重なりの線まで出てしまう。
+       そこで 2px の線を先に描き、その上から地の色で中を塗って、外側の 1px だけを残す */
+  -webkit-text-fill-color: Canvas;
+  -webkit-text-stroke: 2px CanvasText;
+  paint-order: stroke fill;
+}
+
+/* 選択した題名は、字の中を白く塗らず、白い輪郭の線だけにする。
+   選択中の字は1色でしか塗れない（中の色と線の色を分ける指定は、ブラウザが無視する）。
+   そこで、字を帯とほぼ同じ色にして見えなくし、輪郭は 1px の白い影を8方向に置いて描く。
+   帯の色は、Chrome のふつうの選択の色に合わせて決め打ちする。
+   字を帯とぴったり同じ色にすると、ブラウザが帯の色を反転させるので、わずかにずらす */
+.lead h1::selection {
+  color: #3366d1;
+  background: #3367d1;
+  text-shadow:
+    1px 0 #fff,
+    -1px 0 #fff,
+    0 1px #fff,
+    0 -1px #fff,
+    1px 1px #fff,
+    -1px 1px #fff,
+    1px -1px #fff,
+    -1px -1px #fff;
+}
+
+.lead .period {
+  width: fit-content;
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+/* 文章の区画では、文章の先頭に置く。文章は、1行あけてその下から始まる */
+.piece.md > .scroll > .lead {
+  margin-bottom: 1.4142rem;
+}
+
+/* 画像や blank の区画では、左上に重ねる。
+   白い線を「差」で重ねるので、明るい絵の上では暗く、暗い絵の上では明るくなる */
+.piece > .lead {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 1;
+  padding: 1rem;
+  color: #fff;
+  pointer-events: none;
+  mix-blend-mode: difference;
+}
+
+/* 重ねるときの題名は、中を黒で塗る。「差」の重ね方では黒は下の絵を変えないので、
+   中は絵がそのまま透けて、輪郭の線だけが残る */
+.piece > .lead h1 {
+  -webkit-text-fill-color: #000;
+  -webkit-text-stroke-color: #fff;
+}
