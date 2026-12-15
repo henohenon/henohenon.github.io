@@ -1,0 +1,143 @@
+---
+import { getCollection } from "astro:content";
+import { fitScript } from "../lib/fit-title";
+import { imageUrl } from "../lib/page-image";
+import { type Sheet, pageHtml } from "../lib/page-syntax";
+import "../styles/sheets.css";
+
+// 原稿（src/content/pages.ag）に書いたページごとに、1ページずつ作る。
+// URL はサイトの直下で、ページの名前がそのまま入る（`/:slug/`）
+export async function getStaticPaths() {
+    const pages = await getCollection("pages");
+    return pages.map((page) => ({ params: { slug: page.id }, props: { page } }));
+}
+
+const { page } = Astro.props;
+const { title, period, sheets, tall } = page.data;
+
+// ページを HTML に組み上げる。文章は読み込みのときに HTML にしてある。
+// 題名と期間は、1枚目の紙の左上の区画に入る
+// ページを移るときのつなぎ。一覧の同じページの題名・期間と、同じ名前を付ける
+const transitionNames = `.lead h1{view-transition-name:title-${page.id}}.lead .period{view-transition-name:period-${page.id}}`;
+
+const html = pageHtml(
+    { title, period, sheets: sheets as Sheet[], tall: tall as Sheet[] | undefined },
+    { text: (piece) => piece.html ?? "", image: imageUrl },
+);
+---
+
+<html lang="ja">
+    <head>
+        <meta charset="utf-8" />
+        <link rel="icon" href="/favicon.ico" sizes="32x32" />
+        <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+        <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+        <meta name="viewport" content="width=device-width" />
+        <meta name="generator" content={Astro.generator} />
+        <title>{title} | へのへのん</title>
+        <style set:html={transitionNames} />
+    </head>
+    <body>
+        <!-- 戻るの ×。画面の右上の角に固定して、スクロールしても同じ位置に残す -->
+        <a class="close" href="/" aria-label="トップへ戻る" title="トップへ戻る"></a>
+        <!-- 本文。原稿の sheets に並べた区画が、1画面に1枚ずつ縦に並ぶ。
+             題名と期間は、1枚目の左上の区画に入る -->
+        <main set:html={html} />
+        <!-- 題名が区画に入りきらないとき、入る大きさまで下げる。
+             本文のすぐ後ろで動かすので、画面に最初に描かれる前に大きさが決まる -->
+        <script is:inline set:html={fitScript(".lead h1", ".piece")} />
+    </body>
+</html>
+
+<script>
+    // 文章が区画に入りきっていないとき、その区画に警告の印を付ける（開発中だけ）。
+    // 画面の大きさや向きで区画の大きさが変わるので、変わるたびに調べ直す
+    if (import.meta.env.DEV) {
+        const check = () => {
+            for (const box of document.querySelectorAll<HTMLElement>(".piece.text > .scroll")) {
+                const over = box.scrollHeight > box.clientHeight + 1;
+                box.parentElement?.classList.toggle("over", over);
+            }
+        };
+        check();
+        addEventListener("load", check);
+        addEventListener("resize", check);
+    }
+</script>
+
+<style>
+    /* ページを移るとき、画面の切り替えをなめらかにつなぐ（対応していないブラウザでは、ふつうに切り替わる）。
+       同じ名前を付けたものどうし（一覧の題名と、そのページの題名など）は、位置を変えながらつながる */
+    @view-transition {
+        navigation: auto;
+    }
+
+    /* 長さは 1rem を基準に √2 倍ずつの階段から選ぶ。
+       地の色を明示する。白黒反転の重ね方は、地に色が塗られていないと効かない */
+    :global(html) {
+        --ag: 1.41421356;
+        --s-2: 0.5rem;
+        --s0: 1rem;
+        overflow-x: clip;
+        background: Canvas;
+        color: CanvasText;
+    }
+
+    /* 紙は、画面に収まる最大の 1 : √2 の長方形。縦長の画面では縦置き */
+    body {
+        --sheet-w: min(100vw, 100dvh / var(--ag));
+        --sheet-h: calc(var(--sheet-w) * var(--ag));
+        margin: 0;
+        font-size: var(--s0);
+        line-height: var(--ag);
+    }
+
+    /* 横長か正方形の画面では横置き */
+    @media (min-aspect-ratio: 1 / 1) {
+        body {
+            --sheet-h: min(100dvh, 100vw / var(--ag));
+            --sheet-w: calc(var(--sheet-h) * var(--ag));
+        }
+    }
+
+    /* 紙を1画面に1枚ずつ、画面の中央に置く。余ったところは余白 */
+    main {
+        display: grid;
+        grid-auto-rows: minmax(100dvh, auto);
+        place-items: center;
+    }
+
+    /* 紙（いちばん外の区画）の大きさ。中の区画は、割り方で決まる（sheets.css） */
+    main > :global(.sheet) {
+        width: var(--sheet-w);
+        height: var(--sheet-h);
+    }
+
+    /* トップへ戻る ×。紙ではなく、画面の右上の角に固定する。2本の細い線を交差させて描く。
+       白い線を「差」で重ねるので、白地の上では黒、暗い絵の上では白になる */
+    .close {
+        position: fixed;
+        z-index: 1;
+        mix-blend-mode: difference;
+        top: var(--s0);
+        right: var(--s0);
+        width: 2rem;
+        height: 2rem;
+        color: #fff;
+    }
+
+    .close::before,
+    .close::after {
+        content: "";
+        position: absolute;
+        top: 50%;
+        left: -20.7%;
+        width: 141.4%;
+        border-top: 1px solid currentColor;
+        rotate: 45deg;
+    }
+
+    .close::after {
+        rotate: -45deg;
+    }
+</style>

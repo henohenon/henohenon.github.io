@@ -9,9 +9,18 @@
     "astro": "astro"
   },
   "dependencies": {
-    "astro": "^7.4.4"
+    "@codemirror/commands": "^6.11.2",
+    "@codemirror/language": "^6.13.1",
+    "@codemirror/lint": "^6.9.8",
+    "@codemirror/state": "^6.7.6",
+    "@codemirror/view": "^6.44.2",
+    "@starlivia/argentum": "https://github.com/Project-Starlivia/argentum/releases/download/js-v0.1.0-alpha.1/starlivia-argentum-0.1.0-alpha.1.tgz",
+    "astro": "^7.4.4",
+    "web-tree-sitter": "^0.27.2",
+    "write-file-atomic": "^7.0.1"
   },
   "devDependencies": {
+    "@types/write-file-atomic": "^4.0.3",
     "vite-plus": "catalog:"
   },
   "devEngines": {
