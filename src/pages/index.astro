@@ -1,9 +1,37 @@
 ---
+import { getCollection } from "astro:content";
+import { fitScript } from "../lib/fit-title";
+
+// トップの目次。src/content/pages.ag に書いたページを、書いた順に並べる
+const listed = (await getCollection("pages"))
+    .sort((a, b) => a.data.order - b.data.order)
+    .map((page) => ({ slug: page.id, title: page.data.title, period: page.data.period }));
+
+// トップに並べるリンク。文字ではなくアイコンで出す。icon は SVG の中身で、塗りで描く
 const links = [
-    { label: "X", href: "https://x.com/henohenon_8282" },
-    { label: "GitHub", href: "https://github.com/henohenon" },
-    { label: "へのへのんのの", href: "https://henohenon-no.pages.dev/" },
+    {
+        label: "X",
+        href: "https://x.com/henohenon_8282",
+        viewBox: "0 0 24 24",
+        icon: '<path d="M18.901 1.153h3.68l-8.04 9.19L24 22.846h-7.406l-5.8-7.584-6.638 7.584H.474l8.6-9.83L0 1.154h7.594l5.243 6.932ZM17.61 20.644h2.039L6.486 3.24H4.298Z"/>',
+    },
+    {
+        label: "GitHub",
+        href: "https://github.com/henohenon",
+        viewBox: "0 0 24 24",
+        icon: '<path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"/>',
+    },
+    {
+        // へのへのんのの のサイト自身のファビコン（「の」の字）。元の絵のとおり透明なので、見えない
+        label: "へのへのんのの",
+        href: "https://henohenon-no.pages.dev/",
+        viewBox: "-24 -11 168 168",
+        icon: '<path style="fill: var(--no-color, transparent)" d="M69.38 135.35 C69.92 135.13 71.05 134.81 71.88 134.62 C72.70 134.43 74.11 133.98 75.00 133.62 C75.89 133.26 77.53 132.69 78.62 132.35 C80.33 131.83 81.97 130.98 86.03 128.52 C87.21 127.81 95.60 119.77 96.57 118.43 C98.95 115.12 100.85 112.05 101.29 110.77 C101.55 110.00 101.99 108.92 102.26 108.36 C102.53 107.80 102.75 107.09 102.75 106.79 C102.75 106.48 103.03 105.57 103.38 104.75 C103.72 103.93 104.00 103.03 104.00 102.74 C104.00 102.45 104.27 101.40 104.61 100.42 C104.94 99.43 105.33 98.01 105.48 97.25 C105.78 95.74 106.26 86.94 106.38 80.52 C106.44 77.75 106.61 75.85 106.89 74.67 C107.25 73.22 107.30 72.14 107.19 68.22 C107.09 64.76 107.15 63.03 107.40 61.69 C107.64 60.43 107.75 57.86 107.75 53.23 C107.75 47.23 107.70 46.44 107.25 45.13 C106.97 44.33 106.75 43.42 106.75 43.11 C106.75 42.80 106.54 41.94 106.29 41.21 C105.22 38.15 104.75 36.56 104.60 35.50 C104.51 34.88 104.20 33.98 103.91 33.50 C103.62 33.02 102.89 31.67 102.30 30.50 C101.70 29.33 100.95 27.86 100.63 27.22 C100.06 26.13 94.66 20.00 94.26 20.00 C94.16 20.00 93.16 19.18 92.04 18.19 C88.70 15.19 84.25 12.52 81.11 11.61 C80.29 11.38 79.23 10.99 78.75 10.76 C78.27 10.53 76.69 10.12 75.25 9.86 C72.98 9.44 71.55 9.38 64.69 9.42 C58.43 9.45 56.51 9.54 55.57 9.83 C54.91 10.04 53.76 10.27 53.00 10.35 C52.24 10.43 50.27 10.95 48.62 11.51 C46.98 12.07 45.06 12.68 44.38 12.88 C39.64 14.20 33.24 17.75 29.37 21.22 C25.45 24.72 19.78 31.27 19.76 32.33 C19.75 32.44 19.23 33.27 18.59 34.16 C17.90 35.13 17.11 36.70 16.62 38.08 C16.17 39.34 15.52 40.94 15.18 41.63 C14.45 43.10 14.30 43.60 13.10 48.75 C11.94 53.71 11.74 56.89 11.73 70.50 C11.73 78.31 11.82 81.49 12.09 83.38 C12.29 84.75 12.58 86.83 12.74 88.00 C12.89 89.17 13.17 91.14 13.37 92.38 C13.56 93.61 13.85 96.59 14.00 99.00 C14.30 103.55 14.42 104.14 16.26 109.88 C16.78 111.53 17.39 113.51 17.61 114.28 C17.82 115.06 18.38 116.24 18.85 116.92 C19.31 117.60 20.00 118.77 20.38 119.52 C21.11 120.96 25.42 125.72 26.34 126.10 C26.63 126.22 27.44 126.57 28.12 126.88 C28.81 127.19 30.46 127.79 31.78 128.23 C33.85 128.90 34.68 129.03 37.80 129.17 L41.42 129.32 L44.85 127.72 C46.74 126.84 48.81 125.71 49.45 125.19 C50.10 124.68 51.22 123.91 51.95 123.48 C52.68 123.04 53.67 122.17 54.15 121.53 C54.64 120.90 55.59 119.89 56.27 119.29 C56.95 118.70 57.81 117.68 58.18 117.04 C58.54 116.40 59.09 115.54 59.38 115.12 C61.01 112.86 66.32 102.75 66.65 101.30 C67.07 99.42 68.33 95.90 69.23 94.09 C69.81 92.91 70.45 91.09 70.73 89.77 C71.01 88.51 71.29 87.39 71.36 87.28 C71.65 86.80 72.75 81.10 72.75 80.04 C72.75 79.40 72.86 78.48 73.00 78.00 C73.81 75.23 74.60 70.24 75.00 65.38 C75.12 64.00 75.33 62.20 75.47 61.38 C75.86 59.08 76.34 42.28 76.05 41.10 C75.91 40.57 75.73 39.00 75.65 37.62 C75.56 36.25 75.39 34.34 75.25 33.38 C73.99 24.44 73.93 23.71 74.35 23.30 C74.72 22.93 74.91 22.93 76.78 23.32 C79.37 23.87 81.73 25.03 83.49 26.64 C84.25 27.33 85.25 28.16 85.70 28.48 C86.16 28.80 86.82 29.52 87.17 30.09 C87.52 30.66 88.41 31.74 89.14 32.50 C89.87 33.26 90.71 34.44 91.00 35.12 C91.29 35.81 91.87 36.90 92.27 37.53 C93.86 40.01 94.87 43.38 95.25 47.50 C95.37 48.81 95.56 50.33 95.67 50.88 C95.98 52.38 95.65 63.91 94.62 88.00 C94.25 96.80 94.16 97.78 93.63 99.38 C93.30 100.34 92.96 101.63 92.87 102.25 C92.77 102.87 92.59 103.57 92.46 103.81 C92.34 104.05 92.12 104.88 91.97 105.65 C91.68 107.25 90.04 110.57 88.87 111.94 C88.43 112.46 87.83 113.35 87.53 113.93 C87.24 114.51 86.51 115.54 85.91 116.21 C85.31 116.88 84.48 118.04 84.06 118.78 C83.63 119.52 82.97 120.42 82.58 120.79 C81.56 121.76 77.72 124.00 77.08 124.00 C76.38 124.00 72.37 125.31 70.62 126.11 C70.21 126.30 69.03 126.76 68.00 127.14 C64.89 128.27 63.59 128.97 62.65 130.01 C61.88 130.85 61.75 131.18 61.75 132.19 C61.75 133.58 62.46 134.92 63.30 135.13 C64.01 135.30 66.90 135.68 67.75 135.71 C68.09 135.72 68.83 135.56 69.38 135.35 Z M34.12 116.30 C33.13 115.67 31.16 113.54 30.63 112.51 C30.40 112.06 30.03 111.11 29.82 110.41 C29.62 109.70 29.23 108.71 28.97 108.20 C28.71 107.69 28.50 106.96 28.50 106.57 C28.50 106.19 28.28 105.20 28.01 104.38 C27.04 101.35 26.70 99.89 26.47 97.66 C25.98 92.84 25.84 90.04 25.95 87.65 C26.01 86.28 25.94 84.61 25.78 83.90 C25.17 81.10 24.98 64.79 25.48 57.25 L25.83 51.88 L26.79 49.95 C27.32 48.89 27.88 47.43 28.03 46.70 C28.45 44.75 29.25 43.09 31.03 40.51 C31.91 39.24 32.91 37.73 33.25 37.14 C34.19 35.55 38.49 31.03 39.62 30.45 C40.16 30.16 41.27 29.40 42.07 28.76 C43.42 27.66 46.52 26.17 49.50 25.19 C50.12 24.98 51.64 24.47 52.88 24.05 C54.11 23.63 56.09 23.15 57.27 22.98 C59.84 22.62 63.40 22.77 64.21 23.27 C64.53 23.46 65.08 24.19 65.43 24.88 C66.49 26.93 66.78 32.80 66.42 44.75 C66.16 53.57 65.61 61.49 65.13 63.53 C64.93 64.41 64.75 65.58 64.75 66.12 C64.74 66.67 64.57 67.91 64.36 68.88 C64.15 69.84 63.76 71.83 63.49 73.31 C63.23 74.79 62.79 76.43 62.52 76.96 C62.25 77.49 61.92 78.82 61.80 79.90 C61.67 80.99 61.33 82.44 61.05 83.12 C60.76 83.81 60.29 85.33 59.99 86.50 C59.69 87.67 59.24 89.09 59.00 89.65 C58.75 90.22 58.46 91.23 58.36 91.90 C58.25 92.60 57.65 94.10 56.96 95.40 C56.29 96.65 55.48 98.45 55.15 99.40 C54.20 102.14 50.20 108.58 48.41 110.23 C47.88 110.72 46.88 111.72 46.19 112.44 C43.81 114.91 40.23 116.50 36.62 116.68 C35.24 116.75 34.72 116.67 34.12 116.30 Z"/>',
+    },
 ];
+
+
+
 ---
 
 <html lang="ja">
@@ -17,130 +45,500 @@ const links = [
         <title>へのへのん</title>
     </head>
     <body>
+        <!-- 名前・横一線・紹介文・リンク。画面に固定して、スクロールしても同じ位置に残す。
+             後ろのものと重なったところは白黒が反転する -->
+        <header class="fixed">
+            <div class="fixed-sheet">
+                <h1>へのへのん</h1>
+                <div class="below">
+                    <p class="intro">
+                        <span>
+                            「儘ならない思いを尋常でない表現で届ける」をコンセプトとして、ゲームを中心にいろんな物を作っています。
+                            <!--<a href="/heno-world">heno world</a>-->
+                        </span>
+                        <span>
+                            普段は福岡であくせく暮らしています。初音ミクとヌオーが好き。
+                        </span>
+                    </p>
+                    <nav aria-label="リンク">
+                        <ul class="links">
+                            {links.map(({ label, href, viewBox, icon }) => (
+                                <li>
+                                    <a
+                                        href={href}
+                                        target="_blank"
+                                        rel="noopener"
+                                        aria-label={label}
+                                        title={label}
+                                    >
+                                        <svg
+                                            viewBox={viewBox}
+                                            aria-hidden="true"
+                                            set:html={icon}
+                                        />
+                                    </a>
+                                </li>
+                            ))}
+                            <!-- 問い合わせフォーム。アイコンではなく、普通の文字で並べる -->
+                            <li>
+                                <a
+                                    class="word"
+                                    href="https://docs.google.com/forms/d/e/1FAIpQLSdqmaU01uB2hgwxK1vhtFfbmFasqaY5TweHUgl0y72wjsNdkQ/viewform"
+                                    target="_blank"
+                                    rel="noopener"
+                                >
+                                    contact
+                                </a>
+                            </li>
+                        </ul>
+                    </nav>
+                </div>
+            </div>
+        </header>
         <main>
-            <h1>へのへのん</h1>
-            <p class="intro">
-                <span>
-                    「儘ならない思いを尋常でない表現で届ける」をコンセプトとして、ゲームを中心にいろんな物を作っています。
-                    <!--<a href="/heno-world">heno world</a>-->
-                </span>
-                <span>
-                    普段は福岡であくせく暮らしています。初音ミクとヌオーが好き。
-                </span>
-            </p>
-            <nav>
-                <ul class="links">
-                    {links.map(({ label, href }) => (
-                        <li>
-                            <a
-                                class="button"
-                                href={href}
-                                target="_blank"
-                                rel="noopener"
-                            >
-                                {label}
-                            </a>
-                        </li>
-                    ))}
-                    <li class="contact">
-                        <a
-                            class="text-link"
-                            href="https://docs.google.com/forms/d/e/1FAIpQLSdqmaU01uB2hgwxK1vhtFfbmFasqaY5TweHUgl0y72wjsNdkQ/viewform"
-                            target="_blank"
-                            rel="noopener"
-                        >
-                            contact
-                        </a>
-                    </li>
-                </ul>
-            </nav>
+            <!-- 特大の heno world。大きさと位置はスクリプトが文字を測って決める -->
+            <svg class="world" viewBox="0 0 262 155" role="img" aria-label="heno world">
+                <text x="0" y="73" font-size="100">heno</text>
+                <text x="0" y="154" font-size="100">world</text>
+            </svg>
         </main>
+        <!-- 目次。pages.ag に書いたページを、書いた順に並べる -->
+        <nav class="index" aria-label="目次">
+            <ol>
+                {listed.map(({ slug, title, period }) => (
+                    <li>
+                        <h2 style={`view-transition-name: title-${slug}`}>
+                            <a href={`/${slug}/`}>{title}</a>
+                        </h2>
+                        {period && <p class="period" style={`view-transition-name: period-${slug}`}>{period}</p>}
+                    </li>
+                ))}
+            </ol>
+        </nav>
+        <!-- 題名が行に入りきらないとき、入る大きさまで下げる。
+             目次のすぐ後ろで動かすので、画面に最初に描かれる前に大きさが決まる -->
+        <script is:inline set:html={fitScript(".index h2", "li")} />
+        <!-- カーソルに付いて回る、ファビコンと同じ三つ巴 -->
+        <div class="yinyang" aria-hidden="true">
+            <svg viewBox="-65 -65 130 130">
+                <path d="M60.67 -6.38A61 61 0 0 0 0 -61A24 24 0 0 0 -20.06 -23.82"></path>
+                <path d="M-35.85 -49.35A61 61 0 0 0 -52.83 30.5"></path>
+                <path d="M-8.09 17.08A24 24 0 1 0 -30.62 42.46"></path>
+                <path d="M-24.81 55.73A61 61 0 0 0 52.83 30.5"></path>
+                <circle cx="32.04" cy="18.5" r="24"></circle>
+            </svg>
+        </div>
     </body>
 </html>
 
+<script>
+    // 特大の heno world を、紙に収まる最大まで広げる。
+    // 2行は同じ大きさの文字で、左端を揃えて上下に詰めて積む（行ごとに引き伸ばしはしない）。
+    // 文字の墨が乗る範囲をここで測り、その範囲ちょうどを SVG の枠にする。
+    // 枠を紙に収まる最大まで広げるのは SVG に任せる。墨の範囲は書体ごとに違う
+    const fitWorld = () => {
+        const svg = document.querySelector<SVGSVGElement>(".world");
+        const ctx = document.createElement("canvas").getContext("2d");
+        if (!svg || !ctx) return;
+        const style = getComputedStyle(svg);
+        const SIZE = 100;
+        const GAP = 8; // 行のあいだ
+        ctx.font = `${style.fontWeight} ${SIZE}px ${style.fontFamily}`;
+        let y = 0;
+        let width = 0;
+        for (const text of svg.querySelectorAll("text")) {
+            const m = ctx.measureText(text.textContent?.trim() ?? "");
+            y += m.actualBoundingBoxAscent;
+            text.setAttribute("font-size", String(SIZE));
+            text.setAttribute("x", String(m.actualBoundingBoxLeft));
+            text.setAttribute("y", String(y));
+            y += m.actualBoundingBoxDescent + GAP;
+            width = Math.max(
+                width,
+                m.actualBoundingBoxLeft + m.actualBoundingBoxRight,
+            );
+        }
+        const height = y - GAP;
+        svg.setAttribute("viewBox", `0 0 ${width} ${height}`);
+        // 輪郭線は、どれだけ拡大されても画面上で 1px になるようにする
+        const box = svg.getBoundingClientRect();
+        const scale = Math.min(box.width / width, box.height / height);
+        svg.style.strokeWidth = String(1 / scale);
+    };
+    fitWorld();
+    document.fonts.ready.then(fitWorld);
+
+    addEventListener("resize", fitWorld);
+</script>
+
+<script>
+    // 陰陽をカーソルの位置にぴったり付いてこさせる。マウスのときだけ出す
+    const yinyang = document.querySelector<HTMLElement>(".yinyang");
+    const mark = yinyang?.querySelector<SVGElement>("svg");
+    if (yinyang && mark) {
+        // 印は、カーソルが動いた分だけ回る。止まれば止まり、速く動かせば速く回る。
+        // 回る量は、印と同じ半径の輪が、動いた距離だけ転がるときと同じ（半径の分だけ動くと 1 ラジアン）
+        const radius = mark.getBoundingClientRect().width / 2;
+        const still = matchMedia("(prefers-reduced-motion: reduce)");
+        let last: { x: number; y: number } | undefined;
+        let angle = 0;
+        addEventListener("pointermove", (e) => {
+            if (e.pointerType !== "mouse") return;
+            yinyang.style.translate = `${e.clientX}px ${e.clientY}px`;
+            yinyang.classList.add("on");
+            if (last && !still.matches) {
+                angle -= Math.hypot(e.clientX - last.x, e.clientY - last.y) / radius;
+                mark.style.rotate = `${angle}rad`;
+            }
+            last = { x: e.clientX, y: e.clientY };
+        });
+        document.documentElement.addEventListener("pointerleave", () => {
+            yinyang.classList.remove("on");
+            last = undefined;
+        });
+    }
+</script>
+
 <style>
-    /* 1画面分の高さを取り、main はその一番下に寄せる */
+    /* 配置は白銀比（1 : √2）の紙の中で決める。
+       長さは 1rem を基準に √2 倍ずつの階段から選ぶ（2段でちょうど2倍） */
+    :global(:root) {
+        --ag: 1.41421356;
+        /* 文字も 1 : √2。行の高さは文字の √2 倍、見出しの太さは本文の √2 倍（566）。
+           大きさは 注記 0.707 ／ 本文 1 ／ 名前 √2 で、名前は本文のちょうど √2 倍 */
+        --w-body: 400;
+        --w-head: calc(var(--w-body) * var(--ag));
+        /* 固定の文字（名前と紹介文）に使う細い太さ */
+        --w-thin: 300;
+        --s-3: 0.354rem;
+        --s-2: 0.5rem;
+        --s-1: 0.707rem;
+        --s0: 1rem;
+        --s1: 1.414rem;
+        --s2: 2rem;
+        --s3: 2.828rem;
+        --s4: 4rem;
+    }
+
+    /* ページを移るとき、画面の切り替えをなめらかにつなぐ（対応していないブラウザでは、ふつうに切り替わる）。
+       同じ名前を付けたものどうし（一覧の題名と、そのページの題名など）は、位置を変えながらつながる */
+    @view-transition {
+        navigation: auto;
+    }
+
+    /* 地の色を明示する。白黒反転の重ね方は、地に色が塗られていないと効かない */
+    :global(html) {
+        overflow-x: clip;
+        background: Canvas;
+    }
+
+    /* 紙を1画面に1枚ずつ、画面の中央に置く。余ったところは余白。
+       紙は、画面に収まる最大の 1 : √2 の長方形。縦長の画面では縦置き */
     body {
-        display: flex;
-        flex-direction: column;
-        justify-content: flex-end;
-        min-height: 100dvh;
+        --sheet-w: min(100vw, 100dvh / var(--ag));
+        --sheet-h: calc(var(--sheet-w) * var(--ag));
+        display: grid;
+        grid-auto-rows: minmax(100dvh, auto);
+        place-items: center;
+        margin: 0;
+        font-size: var(--s0);
+        font-weight: var(--w-body);
+        line-height: var(--ag);
+    }
+
+    /* 横長か正方形の画面では横置き */
+    @media (min-aspect-ratio: 1 / 1) {
+        body {
+            --sheet-h: min(100dvh, 100vw / var(--ag));
+            --sheet-w: calc(var(--sheet-h) * var(--ag));
+        }
+    }
+
+    /* 紙の区画は、長辺を半分に割り、片方を残してもう片方をまた割る、を繰り返して作る。
+       残す側は 左 → 上 → 右 → 下 と回る（縦置きは「上」から）。
+       縦置きの区画は上 1/2、右 1/4、下 1/8、左 1/16 …
+       横置きの区画は左 1/2、上 1/4、右 1/8、下 1/16 …
+
+       1枚目の紙。特大の heno world だけが入る */
+    main {
+        position: relative;
+        width: var(--sheet-w);
+        height: var(--sheet-h);
+    }
+
+    /* 画面に固定する層。中に紙と同じ大きさの枠を置き、1枚目の紙とぴったり重ねる。
+       白い文字を「差」で重ねるので、白地の上では黒、黒い文字の上では白になる */
+    .fixed {
+        position: fixed;
+        inset: 0;
+        z-index: 1;
+        display: grid;
+        place-items: center;
+        color: #fff;
+        /* 文字は細く。本文（16px）の線の太さがおよそ 1px になる細い書体（Light）を使う。
+           名前は同じ太さの書体のまま √2 倍の大きさなので、線の太さも √2 倍（約 1.4px）になる */
+        font-family:
+            "Yu Gothic", "YuGothic", "Hiragino Sans", "Noto Sans JP", sans-serif;
+        font-weight: var(--w-thin);
+        pointer-events: none;
+        mix-blend-mode: difference;
+    }
+
+    /* 横一線は紙の高さの 3/4（縦置きなら 1/8、横置きなら 1/16 の上辺）。
+       線の上に名前、線の下に紹介文とリンク */
+    .fixed-sheet {
+        display: grid;
+        grid-template-columns: 100%;
+        grid-template-rows: 75% 25%;
+        position: relative;
+        width: var(--sheet-w);
+        height: var(--sheet-h);
+    }
+
+    /* 固定の層は「差」で重ねるので、選択の色も反転して橙になってしまう。
+       そこで、反転したあとにふつうの選択の色（青地に白い字）になる色を指定する。
+       帯は青 #3367d1 の反対の色、字は白の反対の黒 */
+    .fixed ::selection {
+        color: #000;
+        background: #cc982e;
+    }
+
+    /* 固定の層は下のものを押せなくしないよう素通しにしてあるので、リンクだけ押せるように戻す */
+    .fixed a {
+        pointer-events: auto;
+    }
+
+    /* 目次。紙の右半分だけを使い、上から順に並べる。高さは中身しだい */
+    .index {
+        align-self: start;
+        box-sizing: border-box;
+        width: var(--sheet-w);
+        padding-left: calc(var(--sheet-w) / 2);
+    }
+
+    .index ol {
+        margin: 0;
+        padding: 0;
+        list-style: none;
+    }
+
+    /* 1ページ1行。行の高さは紙の高さの 1/4（横一線の下、1/16 の区画と同じ高さ）。
+       一覧は紙の上端から始めるので、行の境目は紙を縦に4つに割る線と重なる。
+       題名は左上、期間はそのすぐ下 */
+    .index li {
+        position: relative;
+        box-sizing: border-box;
+        height: calc(var(--sheet-h) / 4);
+        /* いちばん小さくしても入らない題名は、行の端で切る */
+        overflow: hidden;
+        /* 余白は上下左右とも本文1字分。ページの左上に出る題名と同じ空け方 */
+        padding: var(--s0);
+    }
+
+    /* 題名は本文から白銀比で4段上（本文のちょうど4倍、名前の 2√2 倍）。
+       同じ行に並ぶ期間や、固定の名前と、比が √2 の累乗で揃う */
+    .index h2 {
+        /* 幅を文字の幅にする。ページを移るとき、題名がそのページの題名と同じ大きさのままつながる */
+        width: fit-content;
+        /* 題名の箱の高さは、本文の3行分（1行は √2 字分）。題名が小さくなっても箱は同じ高さで、
+           期間はいつも4行目に来る。ページの左上の題名（sheets.css）も同じ決まり */
+        min-height: calc(var(--s0) * var(--ag) * 3);
+        margin: 0;
+        /* 長い題名も折り返さず、1行で出す。行に入りきらないときは、スクリプトが大きさを下げる */
+        white-space: nowrap;
+        font-size: var(--s4);
+        font-weight: var(--w-head);
+        line-height: 1;
+        /* 輪郭の線だけで描く。
+           日本語の字は部品が重なった形で作られていて、線だけを描くと重なりの線まで出てしまう。
+           そこで 2px の線を先に描き、その上から地の色で中を塗って、外側の 1px だけを残す */
+        -webkit-text-fill-color: Canvas;
+        -webkit-text-stroke: 2px CanvasText;
+        paint-order: stroke fill;
+    }
+
+    /* 題名はそのページへのリンク。見た目は題名のまま */
+    .index h2 a {
+        color: inherit;
+        text-decoration: none;
+    }
+
+    /* 選択した題名は、字の中を白く塗らず、白い輪郭の線だけにする。
+       選択中の字は1色でしか塗れない（中の色と線の色を分ける指定は、ブラウザが無視する）。
+       そこで、字を帯とほぼ同じ色にして見えなくし、輪郭は 1px の白い影を8方向に置いて描く。
+       帯の色は、Chrome のふつうの選択の色に合わせて決め打ちする。
+       字を帯とぴったり同じ色にすると、ブラウザが帯の色を反転させるので、わずかにずらす */
+    .index h2 a::selection {
+        color: #3366d1;
+        background: #3367d1;
+        text-shadow:
+            1px 0 #fff,
+            -1px 0 #fff,
+            0 1px #fff,
+            0 -1px #fff,
+            1px 1px #fff,
+            -1px 1px #fff,
+            1px -1px #fff,
+            -1px -1px #fff;
+    }
+
+    /* リンクの当たり判定を行全体に広げる。行のどこを押してもそのページへ行く */
+    .index h2 a::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+    }
+
+    /* 乗っている行（キーボードで選んでいる行）の題名だけ、中まで塗りつぶす */
+    .index li:hover h2,
+    .index li:has(a:focus-visible) h2 {
+        -webkit-text-fill-color: CanvasText;
+    }
+
+    .index p {
         margin: 0;
     }
 
-    main {
-        box-sizing: border-box;
-        width: 100%;
-        margin: 0 auto;
-        padding: 0 4rem;
-        line-height: 1.8;
+    /* 期間は題名の箱のすぐ下、4行目。ページの左上に出る題名と期間と同じ並び */
+    .index .period {
+        font-variant-numeric: tabular-nums;
     }
 
-    :global(html) {
-        overflow-x: clip;
+    /* カーソルに付いて回る印。左上を原点に置き、スクリプトがカーソルの位置へ動かす */
+    .yinyang {
+        position: fixed;
+        top: 0;
+        left: 0;
+        z-index: 2;
+        mix-blend-mode: difference;
+        width: 0;
+        height: 0;
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 0.2828s;
     }
 
-    h1 {
-        position: relative;
-        padding-bottom: 0.5rem;
+    .yinyang:global(.on) {
+        opacity: 1;
     }
 
-    /* 線は main の幅ではなくページの端から端まで引く */
-    h1::after {
+    /* 半径は本文の √2 倍（名前の文字やアイコンと同じ長さ）。中心がカーソルの位置に来る */
+    .yinyang svg {
+        position: absolute;
+        top: calc(var(--s1) * -1);
+        left: calc(var(--s1) * -1);
+        width: var(--s3);
+        height: var(--s3);
+    }
+
+    /* 形はファビコンと同じ三つ巴。いちばん手前に、白い線を「差」で重ねる。
+       白地の上では黒、塗りつぶした題名など黒いものの上では白になる */
+    .yinyang svg {
+        fill: none;
+        stroke: #fff;
+        stroke-width: 6;
+        stroke-linecap: round;
+    }
+
+    /* 横一線。紙の幅ではなくページの端から端まで引く */
+    .fixed-sheet::before {
         content: "";
         position: absolute;
-        bottom: 0;
+        top: 75%;
         left: 50%;
         width: 100vw;
         border-bottom: 1px solid currentColor;
         translate: -50%;
     }
 
+    /* 特大の heno world。紙いっぱいを使う。
+       2行は同じ大きさのまま、紙に収まる最大まで広げる。
+       書体は名指しする。任せると、文字を測るときと描くときで別の書体が選ばれてずれる */
+    .world {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        /* 塗らずに、輪郭の線だけで描く。線の太さはスクリプトが 1px に合わせる。
+           線は地と同じ色（白）にして、今は見えなくしてある。まだ隠してある、ということ */
+        fill: none;
+        stroke: Canvas;
+        stroke-width: 0.2;
+        font-family: "Helvetica Neue", Arial, sans-serif;
+        font-weight: var(--w-head);
+        /* 飾りの文字なので、ドラッグで選択されないようにする */
+        -webkit-user-select: none;
+        user-select: none;
+    }
+
+    /* 名前は線の上に乗せる */
+    h1 {
+        grid-column: 1;
+        grid-row: 1;
+        align-self: end;
+        margin: 0;
+        padding-bottom: var(--s-2);
+        font-size: var(--s1);
+        font-weight: var(--w-thin);
+        line-height: 1;
+    }
+
+    /* 線の下。左に紹介文、右端にリンク。どちらも線のすぐ下に上端を揃える */
+    .below {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: var(--s0);
+        grid-row: 2;
+        padding-block: var(--s0);
+    }
+
+    /* 紹介文は紙の左半分に収める。右半分は目次の場所なので、中央の手前で折り返す */
+    .intro {
+        box-sizing: border-box;
+        width: 50%;
+        margin: 0;
+        padding-right: var(--s0);
+    }
+
     .intro span {
         display: block;
     }
 
+    /* リンクはアイコンを横に並べ、紙の右端に寄せる */
     .links {
         display: flex;
-        flex-wrap: wrap;
+        flex-shrink: 0;
         align-items: center;
-        gap: 0.5rem;
+        justify-content: flex-end;
+        gap: var(--s0);
+        margin: 0;
         padding: 0;
         list-style: none;
     }
 
-    .button {
+    .links a {
         display: block;
-        padding: 0.25rem 1rem;
-        border: 1px solid currentColor;
-        border-radius: 999px;
         color: inherit;
+    }
+
+    /* 文字のリンク。下線は付けず、アイコンと同じ高さに1行で収める */
+    .links .word {
+        line-height: var(--s1);
         text-decoration: none;
     }
 
-    .button:hover {
-        color: Canvas;
-        background: CanvasText;
+    /* アイコンの大きさは名前の文字と同じ（本文の √2 倍） */
+    .links svg {
+        display: block;
+        width: var(--s1);
+        height: var(--s1);
+        fill: currentColor;
     }
 
-    /* 文字色のままの下線リンク。下線は文字の左右に伸ばす（文字の位置は右端のまま） */
-    .text-link {
-        margin-right: -1rem;
-        padding-inline: 1rem;
-        border-bottom: 1px solid currentColor;
-        color: inherit;
-        text-decoration: none;
-    }
-
-    /* 外部リンクの印 */
-    .text-link::after {
-        content: "↗";
-        margin-left: 0.25em;
-        font-size: 0.8em;
-    }
-
-    /* contact だけ行の右端に寄せる */
-    .contact {
-        margin-left: auto;
+    /* 乗ったら薄くする */
+    .links a:hover,
+    .links a:focus-visible {
+        opacity: 0.5;
     }
 </style>
