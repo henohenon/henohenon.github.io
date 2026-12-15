@@ -9,9 +9,11 @@
     "astro": "astro"
   },
   "dependencies": {
+    "@starlivia/argentum": "https://github.com/Project-Starlivia/argentum/releases/download/js-v0.1.0-alpha.1/starlivia-argentum-0.1.0-alpha.1.tgz",
     "astro": "^7.4.4"
   },
   "devDependencies": {
+    "@types/node": "^24.19.5",
     "vite-plus": "catalog:"
   },
   "devEngines": {
