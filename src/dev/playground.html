@@ -1,0 +1,209 @@
+<!doctype html>
+<!-- 原稿（src/content/pages.ag）を書きながら、本物のページを横で見るページ。開発中だけある（playground-integration.ts が出す）。
+     左で書いたものは、読める形になるたびに原稿へ書き込まれる。右は本物のページそのものなので、
+     画像も Markdown も公開するものと同じに出る。原稿をほかで書き換えると（Zed など）、左にも入る -->
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <link rel="icon" href="/favicon.ico" sizes="32x32" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <meta name="viewport" content="width=device-width" />
+    <meta name="robots" content="noindex" />
+    <title>playground | へのへのん</title>
+    <style>
+      html {
+        --ag: 1.41421356;
+        background: Canvas;
+        color: CanvasText;
+      }
+
+      /* 画面いっぱいを使う。上に説明と道具、下に書く欄と見る欄 */
+      body {
+        display: grid;
+        grid-template-rows: auto minmax(0, 1fr);
+        box-sizing: border-box;
+        height: 100dvh;
+        margin: 0;
+        padding: 1rem;
+        gap: 1rem;
+        line-height: var(--ag);
+      }
+
+      /* 左に見出し、右に道具。道具の幅が変わっても、全体の高さは変わらない */
+      header {
+        display: grid;
+        grid-template-columns: 1fr auto;
+        align-items: baseline;
+        gap: 0.5rem 1.414rem;
+      }
+
+      h1 {
+        margin: 0;
+        font-size: 1.414rem;
+        line-height: 1;
+      }
+
+      .tools {
+        display: flex;
+        align-items: baseline;
+        gap: 0.5rem;
+      }
+
+      /* 見せているページを、別のタブで開くリンク */
+      #open {
+        margin-right: 0.5rem;
+        color: inherit;
+        font-size: 0.707rem;
+      }
+
+      button {
+        padding: 0.354rem 1rem;
+        border: 1px solid currentColor;
+        border-radius: 999px;
+        color: inherit;
+        background: none;
+        font: inherit;
+        font-size: 0.707rem;
+        cursor: pointer;
+      }
+
+      button[aria-pressed="true"] {
+        color: Canvas;
+        background: CanvasText;
+      }
+
+      /* 書く欄と見る欄は、横を 1 : 1.414 で割る。その下に、原稿が読めないときの理由を出す */
+      main {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1.414fr);
+        grid-template-rows: minmax(0, 1fr);
+        gap: 1rem;
+        min-height: 0;
+      }
+
+      /* 書く欄。中身（CodeMirror）の見た目は playground-editor.ts にある */
+      #source {
+        grid-area: 1 / 1;
+        box-sizing: border-box;
+        min-width: 0;
+        min-height: 0;
+        border: 1px solid currentColor;
+      }
+
+      /* 見る欄。中に本物のページを入れる。大きさと位置はスクリプトで決める */
+      #preview {
+        grid-area: 1 / 2;
+        position: relative;
+        min-width: 0;
+        min-height: 0;
+        overflow: hidden;
+      }
+
+      #preview iframe {
+        position: absolute;
+        top: 0;
+        border: 0;
+        outline: 1px dashed color-mix(in srgb, currentColor 35%, transparent);
+        transform-origin: 0 0;
+      }
+
+      /* 誤りがあるあいだの表示は、最後に読めたときのもの。誤りが1秒つづいたら薄くする。
+           書いている途中の一瞬の誤りでは、ちらつかせない */
+      #preview iframe {
+        transition: opacity 0.2s;
+      }
+
+      #preview.stale iframe {
+        opacity: 0.35;
+        transition-delay: 1s;
+      }
+
+      /* 知らせの欄（誤りと、原稿がほかで書き換わったとき）。書く欄の上に重ねる。
+           出たり消えたりしても、書く欄と見る欄の大きさは変わらない */
+      #conflict,
+      #error {
+        grid-area: 1 / 1;
+        z-index: 1;
+        box-sizing: border-box;
+        margin: 1px;
+        padding: 0.5rem 0.707rem;
+        background: Canvas;
+        font-size: 0.707rem;
+      }
+
+      /* 書きかけのあいだに、原稿がほかで書き換わったとき。上に出す */
+      #conflict {
+        align-self: start;
+        border-bottom: 1px solid currentColor;
+      }
+
+      #conflict[hidden] {
+        display: none;
+      }
+
+      /* 誤り。下に出す。長いときは、欄の中で送る */
+      #error {
+        align-self: end;
+        max-height: 40%;
+        overflow: auto;
+        border-top: 1px solid currentColor;
+        color: #c00;
+        font-family: ui-monospace, "Cascadia Mono", Consolas, monospace;
+        white-space: pre-wrap;
+        tab-size: 2;
+      }
+
+      /* ag として読めないときは、押すとその場所へ飛べる */
+      #error.jump {
+        cursor: pointer;
+      }
+
+      #error:empty {
+        display: none;
+      }
+
+      /* 狭い画面では、書く欄を上、見る欄を下に積む */
+      @media (max-width: 48rem) {
+        main {
+          grid-template-columns: minmax(0, 1fr);
+          grid-template-rows: minmax(0, 1fr) minmax(0, 1.414fr);
+        }
+
+        #preview {
+          grid-area: 2 / 1;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <h1>playground</h1>
+      <div class="tools">
+        <button type="button" data-step="-1" title="前のページ：Ctrl+↑" aria-label="前のページ">
+          ↑
+        </button>
+        <button type="button" data-step="1" title="次のページ：Ctrl+↓" aria-label="次のページ">
+          ↓
+        </button>
+        <a id="open" target="_blank" rel="noopener"></a>
+        <button type="button" data-shape="landscape" aria-pressed="true" title="切り替え：Ctrl+.">
+          横置き
+        </button>
+        <button type="button" data-shape="portrait" aria-pressed="false" title="切り替え：Ctrl+.">
+          縦置き
+        </button>
+      </div>
+    </header>
+    <main>
+      <div id="source"></div>
+      <div id="preview" class="landscape"><iframe title="ページの表示"></iframe></div>
+      <p id="conflict" role="alert" hidden>
+        原稿がほかで書き換わった。
+        <button type="button" data-keep="theirs">そちらを読み込む</button>
+        <button type="button" data-keep="mine">ここで書いたもので上書きする</button>
+      </p>
+      <p id="error" role="alert"></p>
+    </main>
+    <script type="module" src="/src/dev/playground-main.ts"></script>
+  </body>
+</html>
