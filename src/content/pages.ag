@@ -1,0 +1,60 @@
+# 画像は pages/ の下に置き、./ から書く
+# 全部のページ。いちばん外の名前が URL になり、書いた順にトップの目次に並ぶ。
+
+make-with-puppet:
+  title: Make with Puppet
+  period: 2026.02~2026.12
+
+  h:
+    - md: "
+      > 指で人形を操り、視聴者を沸かせる番組をつくろう！
+      > 指の曲げ伸ばしで人形を動かし、制限時間内にお題のポーズを決めて桃太郎の劇を演じます。
+
+      Make with Puppetは、ハンドトラッキングを利用した、XR人形操りゲームです。
+      [BitSummit Game Jam 2026](https://bitsummit.org/gamejam2026/)に向けて制作しました。
+
+      チームメンバーは次の4名です。
+      - [ToLpaz](https://x.com/T_yao_K)
+      - [もふるね](https://x.com/mofurune_k)
+      - [としめ](https://x.com/toshime528)
+      - [へのへのん](https://x.com/henohenon_8282)
+      "
+  v:
+    - md: "
+      > 指で人形を操り、視聴者を沸かせる番組をつくろう！
+      > 指の曲げ伸ばしで人形を動かし、制限時間内にお題のポーズを決めて桃太郎の劇を演じます。
+
+      Make with Puppetは、ハンドトラッキングを利用した、XR人形操りゲームです。
+      [BitSummit Game Jam 2026](https://bitsummit.org/gamejam2026/)に向けて制作しました。
+
+      チームメンバーは次の4名です。
+      - [ToLpaz](https://x.com/T_yao_K)
+      - [もふるね](https://x.com/mofurune_k)
+      - [としめ](https://x.com/toshime528)
+      - [へのへのん](https://x.com/henohenon_8282)
+      "
+
+kotohakobi:
+  title: コトハコビ
+  period: 2026.06
+
+  - turn: 1
+    md: "
+    > コトバでつながるハコべるハコビたい
+  
+    ハックツハッカソンアロカップで制作・最優秀賞を受賞しました。裏側のロジックの整備と、荷物一覧画面の作成を行いました。
+  
+    使ったもの：Electron, React, PixiJS, IndexedDB, Node.js, BLE通信
+  
+    [作品ページ](https://topaz.dev/projects/c2bfcbeb9b1c5fd0e0ec)
+    "
+  v:
+    - md: "
+        > ガラパゴス的通信アプリ
+
+        ハックツハッカソンアロカップで制作・最優秀賞を受賞しました。裏側のロジックの整備と、荷物一覧画面の作成を行いました。
+
+        使ったもの：Electron, React, PixiJS, IndexedDB, Node.js, BLE通信
+
+        [作品ページ](https://topaz.dev/projects/c2bfcbeb9b1c5fd0e0ec)
+        "
